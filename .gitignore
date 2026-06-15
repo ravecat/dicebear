@@ -1,0 +1,25 @@
+# Nix and direnv
+/.direnv/
+result
+result-*
+
+# Local environment and secrets
+/envs/*
+!/envs/.env.example
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Elixir
+/_build/
+/deps/
+/doc/
+/cover/
+/.elixir_ls/
+/.hex/
+/.mix/
+/.cache/
+erl_crash.dump
+*.ez
+dicebear-*.tar
