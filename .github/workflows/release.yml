@@ -1,0 +1,56 @@
+name: release
+run-name: release - ${{ github.ref_name }}
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  release:
+    name: Release package
+    runs-on: ubuntu-latest
+    environment: hex
+    defaults:
+      run:
+        shell: nix develop --command bash --noprofile --norc -eo pipefail {0}
+    steps:
+      - name: Prepare release
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          target-branch: ${{ github.event.repository.default_branch }}
+
+      - name: Checkout repository
+        if: ${{ steps.release.outputs.release_created }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Nix
+        if: ${{ steps.release.outputs.release_created }}
+        uses: DeterminateSystems/nix-installer-action@v17
+
+      - name: Cache Nix store
+        if: ${{ steps.release.outputs.release_created }}
+        uses: DeterminateSystems/magic-nix-cache-action@v13
+
+      - name: Set up package
+        if: ${{ steps.release.outputs.release_created }}
+        run: just setup
+
+      - name: Publish Hex package
+        if: ${{ steps.release.outputs.release_created }}
+        run: just publish
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
